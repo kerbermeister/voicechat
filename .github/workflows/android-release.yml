@@ -97,11 +97,15 @@ jobs:
           Path(os.environ['ANDROID_KEYSTORE']).write_bytes(data)
           PY
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'build-tools;36.0.0'
-          rustup toolchain install stable --profile minimal
+          # Cargokit selects the first installed stable toolchain. Isolate the
+          # dated official channel so runner updates cannot change the compiler.
+          export RUSTUP_HOME="$RUNNER_TEMP/voicechat-android-rustup"
+          export RUSTUP_TOOLCHAIN=stable-2026-10-15
+          rustup toolchain install "$RUSTUP_TOOLCHAIN" --profile minimal
           python3 - <<'PY'
           import json, subprocess
           expected=json.load(open('infra/crypto-tools.json'))['rust']
-          actual=subprocess.check_output(['rustc','+stable','--version'],text=True).split()[1]
+          actual=subprocess.check_output(['rustc','--version'],text=True).split()[1]
           assert actual == expected, 'Cargokit stable toolchain differs from infra/crypto-tools.json; review and pin the release toolchain before building'
           PY
           cd apps/client
