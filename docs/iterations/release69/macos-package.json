@@ -1,0 +1,10 @@
+{
+  "source": "30fbc3c982a34d3f594c69c820f846e482e3ff3c",
+  "build": 69,
+  "zip_dmg_files_identical": true,
+  "entries": 287,
+  "codesign_strict": true,
+  "bundle_id_feed_sparkle_key_match_installed68": true,
+  "physical_candidate_ui_pending": false,
+  "installed68_to69_pending": false
+}

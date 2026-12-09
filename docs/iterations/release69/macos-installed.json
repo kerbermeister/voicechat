@@ -1,0 +1,12 @@
+{
+  "build": 69,
+  "previous_build": 68,
+  "same_account": true,
+  "same_device_id": true,
+  "old_history_visible": true,
+  "exact_signed_zip_and_dmg_match": true,
+  "installed_via_normal_ui_button": true,
+  "entries": 287,
+  "strict_codesign": true,
+  "profile_backup_verified": true
+}

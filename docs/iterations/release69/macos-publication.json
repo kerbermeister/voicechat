@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "build": 69,
+  "source": "30fbc3c982a34d3f594c69c820f846e482e3ff3c",
+  "zip_sha256": "6aa14e4fe5bec3be9cb325bc8f1041ccc8f275e87252bafe411d6913fc5dbc2f",
+  "published": true,
+  "services_unchanged": true,
+  "profile_acceptance_pending": false,
+  "cache_control": "no-cache",
+  "published_at_unix": 1796802073,
+  "account_device_history_preserved": true,
+  "accepted_at": 1796802358
+}

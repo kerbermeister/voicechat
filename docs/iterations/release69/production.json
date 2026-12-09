@@ -1,0 +1,19 @@
+{
+  "edge_commit": "30fbc3c982a34d3f594c69c820f846e482e3ff3c",
+  "web": "ghcr.io/kerbermeister/voicechat/web@sha256:56b68e55df9a2936e70b1895ea7423ddc165229764b24c1eb53da1328d75b186",
+  "core_commit": "ba70bd2680068b2abc470e7493f4ba9b98fe8be9",
+  "services_healthy": true,
+  "count": 9,
+  "mode": "web",
+  "build": 69,
+  "workflow": 48253743125,
+  "control_identity_uptime_restart_count_unchanged": true,
+  "rollback_points_to_previous_release": true,
+  "https_version_and_cache_verified": true,
+  "workflow_conclusion": "failure",
+  "rollout_phase": "complete",
+  "maintenance_ready": false,
+  "maintenance_error": "Shared ingress runtime Caddyfile differs from managed baseline",
+  "prototype_checks": 48253710593,
+  "prototype_checks_conclusion": "success"
+}
