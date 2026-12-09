@@ -1,0 +1,11 @@
+{
+  "source": "52e924a21884811b8a4db8890e509e762f0d917d",
+  "apk_sha256": "fb95b81784417bfc1069fc5b8ccddf0e5d1b1bbe0cbaf128c0c096630ac9771a",
+  "build": 69,
+  "all_public_channels_version": "1.19.21",
+  "all_public_channels_build": 69,
+  "android_https_manifest_and_complete_apk_verified": true,
+  "emulator_upgrade_accepted_by_owner_for_publication": true,
+  "physical_device_tested": false,
+  "route_catalog_revision": 2
+}

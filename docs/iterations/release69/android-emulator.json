@@ -1,0 +1,16 @@
+{
+  "build": 69,
+  "version": "1.19.21",
+  "source": "52e924a21884811b8a4db8890e509e762f0d917d",
+  "candidate_workflow": "48258433438",
+  "apk_sha256": "fb95b81784417bfc1069fc5b8ccddf0e5d1b1bbe0cbaf128c0c096630ac9771a",
+  "signing_certificate_sha256": "37d98de9eaf7151d8df38fe326711107d4ba4ac30bb03c6870269af84ac79ce4",
+  "signature_verified": true,
+  "emulator": "VoiceChat_Push_GMS35",
+  "previous_build": 68,
+  "uid_and_first_install_time_preserved": true,
+  "installed_apk_matches_candidate": true,
+  "launch_verified": true,
+  "sdk36_jni_match_previous_verified_release": true,
+  "physical_device_tested": false
+}
