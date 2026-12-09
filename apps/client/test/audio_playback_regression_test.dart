@@ -226,6 +226,44 @@ void main() {
       for (var frame = 0; frame < 12; frame++) {
         await tester.pump(const Duration(milliseconds: 20));
       }
+      calls.clear();
+      final scrollRoom = mx.Room(
+        id: '!fixture:local',
+        client: AudioFixtureClient(),
+      );
+      final scrollVoice = AudioFixtureEvent(scrollRoom, 'scroll');
+      final controller = ScrollController();
+      addTearDown(controller.dispose);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ListView.builder(
+              controller: controller,
+              itemCount: 80,
+              itemExtent: 130,
+              itemBuilder: (_, index) => index == 0
+                  ? AttachmentView(event: scrollVoice)
+                  : Text('Row $index'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.byTooltip('Прослушать'));
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
+      expect(find.byIcon(Icons.pause), findsOneWidget);
+      controller.jumpTo(5000);
+      await tester.pump();
+      await tester.pump();
+      controller.jumpTo(0);
+      await tester.pump();
+      expect(find.byIcon(Icons.pause), findsOneWidget);
+      expect(calls.where((call) => call.$2 == 'dispose'), isEmpty);
+      await tester.pumpWidget(const SizedBox());
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 20));
+      }
       expect(tester.takeException(), isNull);
     },
   );

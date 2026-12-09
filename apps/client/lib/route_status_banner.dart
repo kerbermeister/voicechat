@@ -1,5 +1,28 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:matrix/matrix.dart' as mx;
 import 'route_coordinator.dart';
+
+/// Waiting for the next poll and applying local events say nothing about reachability.
+bool? syncReachability(mx.SyncStatusUpdate update) {
+  if (update.status == mx.SyncStatus.finished) return true;
+  if (update.status != mx.SyncStatus.error) return null;
+  final error = update.error?.exception;
+  if (error is mx.MatrixException && error.response != null) {
+    return !const {502, 503, 504}.contains(error.response!.statusCode);
+  }
+  final cause = error is mx.SyncConnectionException
+      ? error.originalException
+      : error;
+  if (cause is http.RequestAbortedException) return null;
+  if (error is mx.SyncConnectionException ||
+      cause is TimeoutException ||
+      cause is http.ClientException) {
+    return false;
+  }
+  return null;
+}
 
 class RouteStatusBanner extends StatelessWidget {
   final RouteCoordinator coordinator;
@@ -22,7 +45,8 @@ class RouteStatusBanner extends StatelessWidget {
       if (coordinator.state == RouteState.closed) {
         return const SizedBox.shrink();
       }
-      if (busy) {
+      if (busy &&
+          (!syncOnline || coordinator.route(RouteService.matrix) == null)) {
         message = 'Восстанавливаем соединение';
       } else if (coordinator.route(RouteService.matrix) == null ||
           !syncOnline) {

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:matrix/matrix.dart' as mx;
 import 'route_fixture.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -9,6 +10,32 @@ import 'package:voicechat_probe/route_coordinator.dart';
 import 'package:voicechat_probe/route_status_banner.dart';
 
 void main() {
+  test(
+    'only transport failure takes chat offline; a pending retry cannot restore it',
+    () {
+      bool? failed(Exception e) => syncReachability(
+        mx.SyncStatusUpdate(
+          mx.SyncStatus.error,
+          error: mx.SdkError(exception: e, stackTrace: StackTrace.current),
+        ),
+      );
+      expect(failed(const FormatException()), isNull);
+      expect(
+        failed(mx.SyncConnectionException(http.ClientException('offline'))),
+        false,
+      );
+      expect(
+        syncReachability(
+          const mx.SyncStatusUpdate(mx.SyncStatus.waitingForResponse),
+        ),
+        isNull,
+      );
+      expect(
+        syncReachability(const mx.SyncStatusUpdate(mx.SyncStatus.finished)),
+        true,
+      );
+    },
+  );
   for (final brightness in Brightness.values) {
     testWidgets(
       'network status preserves draft/focus and fits enlarged text in $brightness',

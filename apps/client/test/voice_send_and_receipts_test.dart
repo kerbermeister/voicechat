@@ -248,6 +248,17 @@ void main() {
       };
       final actions = DeliveryActions(client);
       final timeline = CaptureTimeline(room);
+      for (var i = 0; i < 30; i++) {
+        timeline.events.add(
+          mx.Event.fromJson({
+            'event_id': 'history-$i',
+            'sender': client.userID,
+            'type': mx.EventTypes.Message,
+            'origin_server_ts': DateTime(2026).millisecondsSinceEpoch - i,
+            'content': {'msgtype': mx.MessageTypes.Text, 'body': 'History $i'},
+          }, room),
+        );
+      }
       actions.composerDrafts[room.id] = ComposerDraft(
         files: [],
         photos: [],
@@ -275,9 +286,16 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      final history = tester
+          .widget<CustomScrollView>(find.byType(CustomScrollView))
+          .controller!;
+      history.jumpTo(history.position.maxScrollExtent);
+      await tester.pump();
+      expect(history.offset, greaterThan(0));
       await tester.tap(find.byTooltip('Отправить'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 100));
+      expect(find.byType(PendingMessageContent).hitTestable(), findsOneWidget);
       expect(actions.uploads, 1, reason: 'reported errors: $errors');
       await tester.pump(const Duration(milliseconds: 400));
       expect(find.textContaining('Голосовое ·'), findsNothing);
@@ -351,7 +369,7 @@ void main() {
           'info': {'duration': 1000, 'mimetype': 'audio/wav', 'size': 48},
         },
       }, room);
-      timeline.events.add(event);
+      timeline.events.insert(0, event);
       actions.acknowledged = true;
       actions.pending.clear();
       actions.delivered.complete();
@@ -366,7 +384,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('Голосовое ·'), findsNothing);
       expect(find.text('Голосовое сообщение'), findsOneWidget);
-      await tester.tap(find.byTooltip('Действия с сообщением'));
+      await tester.tap(find.byTooltip('Действия с сообщением').first);
       for (var i = 0; i < 6; i++) {
         await tester.pump(const Duration(milliseconds: 80));
       }

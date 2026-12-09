@@ -541,8 +541,12 @@ class _ProbeScreenState extends State<ProbeScreen> {
     sync = next.client.onSync.stream.listen((_) {
       if (mounted) setState(() {});
     });
+    online = true;
     connectionStatus = next.client.onSyncStatus.stream.listen((value) {
-      if (mounted) setState(() => online = value.status != mx.SyncStatus.error);
+      final reachable = syncReachability(value);
+      if (mounted && reachable != null && reachable != online) {
+        setState(() => online = reachable);
+      }
     });
     // A cold-start notification can open a room or answer immediately.
     // Install chat actions and the VoIP delegate before consuming it.

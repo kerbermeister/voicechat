@@ -537,7 +537,16 @@ class _ChatPaneState extends State<ChatPane>
     return KeyEventResult.handled;
   }
 
-  Future<void> send() => sendContents();
+  Future<void> send() async {
+    if (edit == null && scheduledFor == null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && scroll.hasClients) {
+          scroll.jumpTo(scroll.position.minScrollExtent);
+        }
+      });
+    }
+    await sendContents();
+  }
 
   Future<void> sendContents() async {
     if (edit != null && messageExpired(edit!)) {
@@ -2022,14 +2031,40 @@ class _ChatPaneState extends State<ChatPane>
         return Align(
           key: ValueKey('pending:${p['id']}'),
           alignment: Alignment.centerRight,
-          child: AnimatedMessageBorder(
-            active:
-                p['confirmed'] != true &&
-                p['error'] == null &&
-                p['scheduled_at'] == null,
-            child: Card(
-              child: ListTile(
-                leading: p['confirmed'] == true
+          child: Container(
+            constraints: const BoxConstraints(maxWidth: 520),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            margin: const EdgeInsets.symmetric(vertical: 1),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.primaryContainer,
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(18),
+                topRight: Radius.circular(18),
+                bottomLeft: Radius.circular(18),
+                bottomRight: Radius.circular(6),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      PendingMessageContent(
+                        key: ValueKey('pending-content:${p['id']}'),
+                        content: c,
+                      ),
+                      if (p['error'] != null ||
+                          p['scheduled_at'] != null ||
+                          c['parts'] is List)
+                        Text(widget.actions.pendingStatus(p)),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                p['confirmed'] == true
                     ? const Icon(Icons.done)
                     : p['error'] == null
                     ? SizedBox.square(
@@ -2048,48 +2083,36 @@ class _ChatPaneState extends State<ChatPane>
                         ),
                         onPressed: () => perform(() => showSendFailure(p)),
                       ),
-                title: PendingMessageContent(
-                  key: ValueKey('pending-content:${p['id']}'),
-                  content: c,
-                ),
-                subtitle: Text(
-                  p['confirmed'] == true
-                      ? 'Отправлено'
-                      : widget.actions.pendingStatus(p),
-                ),
-                trailing: p['confirmed'] == true
-                    ? null
-                    : PopupMenuButton<String>(
-                        popUpAnimationStyle: appAnimationStyle(context),
-                        tooltip: 'Действия с очередью',
-                        onSelected: (action) => perform(() async {
-                          if (action == 'schedule') {
-                            await chooseSchedule(pendingId: p['id'] as String);
-                          } else if (action == 'retry') {
-                            await widget.actions.retryPending(
-                              p['id'] as String,
-                            );
-                          } else {
-                            await widget.actions.cancel(p['id'] as String);
-                          }
-                        }),
-                        itemBuilder: (_) => [
-                          if (p['schedule_rejected'] == true)
-                            const PopupMenuItem(
-                              value: 'schedule',
-                              child: Text('Выбрать новое время'),
-                            ),
-                          const PopupMenuItem(
-                            value: 'retry',
-                            child: Text('Повторить отправку'),
-                          ),
-                          PopupMenuItem(
-                            value: 'cancel',
-                            child: Text('Отменить отправку'),
-                          ),
-                        ],
+                if (p['confirmed'] != true)
+                  PopupMenuButton<String>(
+                    popUpAnimationStyle: appAnimationStyle(context),
+                    tooltip: 'Действия с очередью',
+                    onSelected: (action) => perform(() async {
+                      if (action == 'schedule') {
+                        await chooseSchedule(pendingId: p['id'] as String);
+                      } else if (action == 'retry') {
+                        await widget.actions.retryPending(p['id'] as String);
+                      } else {
+                        await widget.actions.cancel(p['id'] as String);
+                      }
+                    }),
+                    itemBuilder: (_) => [
+                      if (p['schedule_rejected'] == true)
+                        const PopupMenuItem(
+                          value: 'schedule',
+                          child: Text('Выбрать новое время'),
+                        ),
+                      const PopupMenuItem(
+                        value: 'retry',
+                        child: Text('Повторить отправку'),
                       ),
-              ),
+                      PopupMenuItem(
+                        value: 'cancel',
+                        child: Text('Отменить отправку'),
+                      ),
+                    ],
+                  ),
+              ],
             ),
           ),
         );
@@ -3322,7 +3345,11 @@ class AttachmentView extends StatefulWidget {
   State<AttachmentView> createState() => _AttachmentViewState();
 }
 
-class _AttachmentViewState extends State<AttachmentView> {
+class _AttachmentViewState extends State<AttachmentView>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => playing || loading;
+
   late final player = AudioPlayer();
   Future<mx.MatrixFile>? download;
   Uint8List? playbackBytes;
@@ -3359,6 +3386,7 @@ class _AttachmentViewState extends State<AttachmentView> {
           playing = false;
           position = duration;
         });
+        updateKeepAlive();
       }
     });
   }
@@ -3389,12 +3417,16 @@ class _AttachmentViewState extends State<AttachmentView> {
 
   Future<void> pause() async {
     await player.pause();
-    if (mounted) setState(() => playing = false);
+    if (mounted) {
+      setState(() => playing = false);
+      updateKeepAlive();
+    }
   }
 
   Future<void> play({Duration? at, bool pauseAfter = false}) async {
     if (loading) return;
     setState(() => loading = true);
+    updateKeepAlive();
     try {
       if (playing && at == null) {
         await messagePlayback.pause(this);
@@ -3436,7 +3468,10 @@ class _AttachmentViewState extends State<AttachmentView> {
         );
       }
     } finally {
-      if (mounted) setState(() => loading = false);
+      if (mounted) {
+        setState(() => loading = false);
+        updateKeepAlive();
+      }
     }
   }
 
@@ -3457,6 +3492,7 @@ class _AttachmentViewState extends State<AttachmentView> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     if (widget.event.messageType == mx.MessageTypes.Audio) {
       final raw = widget.event.content['dev.voicechat.waveform'];
       final wave =
